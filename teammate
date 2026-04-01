@@ -1,0 +1,1211 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  CalendarDays,
+  Camera,
+  ChevronRight,
+  Coffee,
+  Flame,
+  Gamepad2,
+  Globe,
+  Home,
+  Menu,
+  MessageCircle,
+  Play,
+  PlusCircle,
+  Radio,
+  Search,
+  Server,
+  Shield,
+  Trophy,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+
+type Region = "All" | "EU" | "NA" | "EUNE" | "Asia" | "OCE" | "SA";
+type GamerType = "All" | "Hardcore" | "Balanced" | "Chill";
+type PlayerNeed = "Any" | "1" | "2" | "3" | "4+";
+type Page = "home" | "games" | "servers" | "teams" | "events" | "search" | "profile";
+type EventCategory = "All" | "Charity" | "Tournament" | "Community";
+
+type TeammatePost = {
+  id: number;
+  username: string;
+  game: string;
+  region: Exclude<Region, "All">;
+  gameType: string;
+  playersNeeded: number;
+  gamerType: Exclude<GamerType, "All">;
+  rank: string;
+  notes: string;
+};
+
+type Team = {
+  id: number;
+  name: string;
+  game: string;
+  region: Exclude<Region, "All">;
+  type: string;
+  members: string;
+  requirement: string;
+  description: string;
+};
+
+type EventItem = {
+  id: number;
+  title: string;
+  category: Exclude<EventCategory, "All">;
+  game: string;
+  date: string;
+  description: string;
+};
+
+type ProfileData = {
+  displayName: string;
+  age: string;
+  region: Exclude<Region, "All">;
+  favoriteGame: string;
+  gamerType: Exclude<GamerType, "All">;
+  playStyle: string;
+  bio: string;
+  interests: string;
+  discord: string;
+  instagram: string;
+};
+
+type SocialLink = {
+  name: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  description: string;
+};
+
+type NavItem = {
+  label: string;
+  page: Page;
+  icon: React.ComponentType<{ className?: string }>;
+};
+
+const sectionClass = "mx-auto max-w-7xl px-4 md:px-6 lg:px-8";
+const regions: Region[] = ["All", "EU", "NA", "EUNE", "Asia", "OCE", "SA"];
+const gamerTypes: GamerType[] = ["All", "Hardcore", "Balanced", "Chill"];
+const playerOptions: PlayerNeed[] = ["Any", "1", "2", "3", "4+"];
+const eventCategories: EventCategory[] = ["All", "Charity", "Tournament", "Community"];
+const nonAllRegions = regions.filter((r): r is Exclude<Region, "All"> => r !== "All");
+const nonAllGamerTypes = gamerTypes.filter((g): g is Exclude<GamerType, "All"> => g !== "All");
+
+const gameCatalog = [
+  "Valorant",
+  "League of Legends",
+  "Fortnite",
+  "Apex Legends",
+  "Rocket League",
+  "Counter-Strike 2",
+  "Overwatch 2",
+  "Call of Duty: Warzone",
+  "Minecraft",
+  "Rainbow Six Siege",
+  "Destiny 2",
+  "Dota 2",
+  "PUBG",
+  "EA Sports FC",
+] as const;
+
+const featuredGames = [
+  { name: "Valorant", label: "Tactical FPS" },
+  { name: "Fortnite", label: "Battle Royale" },
+  { name: "League of Legends", label: "MOBA" },
+  { name: "Apex Legends", label: "Squad Action" },
+  { name: "Rocket League", label: "Competitive Arcade" },
+  { name: "Minecraft", label: "Creative Survival" },
+];
+
+const socialLinks: SocialLink[] = [
+  {
+    name: "Discord Hub",
+    value: "discord.gg/teammatehub",
+    icon: MessageCircle,
+    description: "Βρες squads, voice rooms και LFG κανάλια.",
+  },
+  {
+    name: "Instagram",
+    value: "instagram.com/teammatehub",
+    icon: Camera,
+    description: "Community highlights και gaming clips.",
+  },
+  {
+    name: "Twitch",
+    value: "twitch.tv/teammatehub",
+    icon: Radio,
+    description: "Streams, customs και live events.",
+  },
+  {
+    name: "YouTube",
+    value: "youtube.com/@teammatehub",
+    icon: Play,
+    description: "Guides, showcases και event recaps.",
+  },
+];
+
+const initialPosts: TeammatePost[] = [
+  {
+    id: 1,
+    username: "NikosGR",
+    game: "Valorant",
+    region: "EU",
+    gameType: "Competitive",
+    playersNeeded: 2,
+    gamerType: "Hardcore",
+    rank: "Diamond",
+    notes: "Ψάχνω σοβαρό duo/trio για ranked με comms.",
+  },
+  {
+    id: 2,
+    username: "MariaPlayz",
+    game: "Fortnite",
+    region: "EU",
+    gameType: "Battle Royale",
+    playersNeeded: 1,
+    gamerType: "Chill",
+    rank: "Casual",
+    notes: "Για fun παιχνίδια και relaxed vibes.",
+  },
+  {
+    id: 3,
+    username: "ShadowFox",
+    game: "League of Legends",
+    region: "EUNE",
+    gameType: "Ranked",
+    playersNeeded: 3,
+    gamerType: "Balanced",
+    rank: "Emerald",
+    notes: "Need ομάδα για flex ή normals.",
+  },
+  {
+    id: 4,
+    username: "CozyBuilder",
+    game: "Minecraft",
+    region: "NA",
+    gameType: "Survival",
+    playersNeeded: 2,
+    gamerType: "Chill",
+    rank: "N/A",
+    notes: "Ψάχνω παρέα για survival κόσμο.",
+  },
+];
+
+const initialTeams: Team[] = [
+  {
+    id: 1,
+    name: "NightRaid EU",
+    game: "Valorant",
+    region: "EU",
+    type: "Competitive Team",
+    members: "4/6",
+    requirement: "Diamond+ / good comms",
+    description: "Ομάδα για scrims, ranked και weekly practice sessions.",
+  },
+  {
+    id: 2,
+    name: "ZeroBuild Crew",
+    game: "Fortnite",
+    region: "EU",
+    type: "Casual Team",
+    members: "6/10",
+    requirement: "Chill vibe / teamwork",
+    description: "Παίζουμε casual, events και community nights.",
+  },
+  {
+    id: 3,
+    name: "Summoners Forge",
+    game: "League of Legends",
+    region: "EUNE",
+    type: "Ranked Flex Squad",
+    members: "3/5",
+    requirement: "Gold+ / flexible roles",
+    description: "Ψάχνουμε παίκτες για flex, clash και τουρνουά.",
+  },
+];
+
+const initialEvents: EventItem[] = [
+  {
+    id: 1,
+    title: "Gamers for Good Charity Night",
+    category: "Charity",
+    game: "Multi-game",
+    date: "12 May 2026",
+    description: "Φιλανθρωπικό stream event με community συμμετοχές, giveaways και donations.",
+  },
+  {
+    id: 2,
+    title: "SquadLink Valorant Weekend Cup",
+    category: "Tournament",
+    game: "Valorant",
+    date: "18 May 2026",
+    description: "Online tournament για community teams με bracket και MVP awards.",
+  },
+  {
+    id: 3,
+    title: "Minecraft Build & Chill Festival",
+    category: "Community",
+    game: "Minecraft",
+    date: "25 May 2026",
+    description: "Casual community event με mini-games, building contest και live voice rooms.",
+  },
+];
+
+const gameTypesByGame: Record<string, string[]> = {
+  Valorant: ["Competitive", "Unrated", "Swiftplay"],
+  "League of Legends": ["Ranked", "Normals", "ARAM", "Flex"],
+  Fortnite: ["Battle Royale", "Zero Build", "Ranked"],
+  "Apex Legends": ["Ranked", "Trios", "Duos", "Mixtape"],
+  "Rocket League": ["Ranked 2v2", "Ranked 3v3", "Casual"],
+  "Counter-Strike 2": ["Premier", "Competitive", "Casual"],
+  "Overwatch 2": ["Competitive", "Quick Play", "Arcade"],
+  "Call of Duty: Warzone": ["Battle Royale", "Resurgence", "Ranked"],
+  Minecraft: ["Survival", "Creative", "Modded", "PvP"],
+  "Rainbow Six Siege": ["Ranked", "Standard", "Quick Match"],
+  "Destiny 2": ["PvE", "PvP", "Raids", "Trials"],
+  "Dota 2": ["Ranked", "Turbo", "Normals"],
+  PUBG: ["Ranked", "Casual", "Squads"],
+  "EA Sports FC": ["Clubs", "Ultimate Team", "Co-op Seasons"],
+};
+
+function getSafeUrl(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "#";
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function getMatchScore(
+  post: TeammatePost,
+  profile: {
+    game: string;
+    region: Region;
+    gameType: string;
+    playersNeeded: PlayerNeed;
+    gamerType: GamerType;
+  },
+): number {
+  let score = 0;
+  if (post.game === profile.game) score += 45;
+  if (profile.region === "All" || post.region === profile.region) score += 20;
+  if (profile.gameType === "All" || post.gameType === profile.gameType) score += 15;
+  if (profile.gamerType === "All" || post.gamerType === profile.gamerType) score += 15;
+  if (profile.playersNeeded === "Any") score += 5;
+  else if (profile.playersNeeded === "4+") {
+    if (post.playersNeeded >= 4) score += 5;
+  } else if (post.playersNeeded === Number(profile.playersNeeded)) {
+    score += 5;
+  }
+  return score;
+}
+
+function getGamerTypeIcon(type: GamerType | Exclude<GamerType, "All">) {
+  if (type === "Hardcore") return <Flame className="h-4 w-4" />;
+  if (type === "Chill") return <Coffee className="h-4 w-4" />;
+  return <Zap className="h-4 w-4" />;
+}
+
+function runSelfTests() {
+  console.assert(getSafeUrl("") === "#", "Empty links should fallback to #");
+  console.assert(getSafeUrl("discord.gg/test") === "https://discord.gg/test", "Relative links should get https");
+  console.assert(nonAllRegions.length > 0, "Filtered regions should not be empty");
+  console.assert(nonAllGamerTypes.length > 0, "Filtered gamer types should not be empty");
+  console.assert(initialTeams.length >= 3, "There should be at least 3 teams");
+  console.assert(initialEvents.some((event) => event.category === "Charity"), "There should be at least one charity event");
+  console.assert(gameCatalog.length >= 8, "Expected multiple games in catalog");
+  console.assert(featuredGames.length >= 4, "Expected featured games");
+  console.assert(gameTypesByGame["Valorant"].includes("Competitive"), "Valorant game types should include Competitive");
+
+  const examplePost: TeammatePost = {
+    id: 999,
+    username: "Tester",
+    game: "Valorant",
+    region: "EU",
+    gameType: "Competitive",
+    playersNeeded: 2,
+    gamerType: "Hardcore",
+    rank: "Ascendant",
+    notes: "test",
+  };
+
+  console.assert(
+    getMatchScore(examplePost, {
+      game: "Valorant",
+      region: "EU",
+      gameType: "Competitive",
+      playersNeeded: "2",
+      gamerType: "Hardcore",
+    }) === 100,
+    "Perfect match should score 100",
+  );
+}
+
+function PageShell({ children }: { children: React.ReactNode }) {
+  return <div className={`${sectionClass} py-10 md:py-14`}>{children}</div>;
+}
+
+function PageHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="mb-8">
+      <Badge className="rounded-full border border-violet-400/30 bg-violet-400/10 text-violet-100">
+        SquadLink
+      </Badge>
+      <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl">{title}</h1>
+      <p className="mt-3 max-w-3xl text-violet-100/75">{description}</p>
+    </div>
+  );
+}
+
+export default function TeammateFinderSite() {
+  const [currentPage, setCurrentPage] = useState<Page>("home");
+  const [posts, setPosts] = useState<TeammatePost[]>(initialPosts);
+  const [search, setSearch] = useState("");
+  const [region, setRegion] = useState<Region>("All");
+  const [selectedGame, setSelectedGame] = useState<string>("All Games");
+  const [gameType, setGameType] = useState<string>("All");
+  const [playersNeeded, setPlayersNeeded] = useState<PlayerNeed>("Any");
+  const [gamerType, setGamerType] = useState<GamerType>("All");
+  const [eventFilter, setEventFilter] = useState<EventCategory>("All");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [appliedTeamIds, setAppliedTeamIds] = useState<number[]>([]);
+
+  const [form, setForm] = useState({
+    username: "",
+    game: "Valorant",
+    region: "EU" as Exclude<Region, "All">,
+    gameType: "Competitive",
+    playersNeeded: "1",
+    gamerType: "Balanced" as Exclude<GamerType, "All">,
+    rank: "",
+    notes: "",
+  });
+
+  const [profileStep, setProfileStep] = useState(1);
+  const [profileData, setProfileData] = useState<ProfileData>({
+    displayName: "",
+    age: "",
+    region: "EU",
+    favoriteGame: "Valorant",
+    gamerType: "Balanced",
+    playStyle: "Competitive",
+    bio: "",
+    interests: "Ranked, teamwork, chill evenings",
+    discord: "",
+    instagram: "",
+  });
+
+  useEffect(() => {
+    runSelfTests();
+  }, []);
+
+  const navItems: NavItem[] = [
+    { label: "Home", page: "home", icon: Home },
+    { label: "Games", page: "games", icon: Trophy },
+    { label: "Servers", page: "servers", icon: Server },
+    { label: "Teams", page: "teams", icon: Users },
+    { label: "Events", page: "events", icon: CalendarDays },
+    { label: "Search", page: "search", icon: Search },
+  ];
+
+  const availableGameTypes = useMemo(() => {
+    if (selectedGame === "All Games") return ["All"];
+    return ["All", ...(gameTypesByGame[selectedGame] || [])];
+  }, [selectedGame]);
+
+  const formGameTypes = gameTypesByGame[form.game] || [];
+  const profileGameTypes = gameTypesByGame[profileData.favoriteGame] || [];
+
+  const filteredPosts = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+    return posts.filter((post) => {
+      const matchesSearch =
+        normalizedSearch.length === 0 ||
+        post.username.toLowerCase().includes(normalizedSearch) ||
+        post.game.toLowerCase().includes(normalizedSearch) ||
+        post.notes.toLowerCase().includes(normalizedSearch);
+
+      const matchesRegion = region === "All" || post.region === region;
+      const matchesGame = selectedGame === "All Games" || post.game === selectedGame;
+      const matchesGameType = gameType === "All" || post.gameType === gameType;
+      const matchesGamerType = gamerType === "All" || post.gamerType === gamerType;
+      const matchesPlayers =
+        playersNeeded === "Any"
+          ? true
+          : playersNeeded === "4+"
+            ? post.playersNeeded >= 4
+            : post.playersNeeded === Number(playersNeeded);
+
+      return matchesSearch && matchesRegion && matchesGame && matchesGameType && matchesGamerType && matchesPlayers;
+    });
+  }, [posts, search, region, selectedGame, gameType, playersNeeded, gamerType]);
+
+  const recommendedMatches = useMemo(() => {
+    const profile = {
+      game: selectedGame === "All Games" ? profileData.favoriteGame : selectedGame,
+      region,
+      gameType,
+      playersNeeded,
+      gamerType,
+    };
+    return [...posts]
+      .map((post) => ({ ...post, score: getMatchScore(post, profile) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+  }, [posts, selectedGame, profileData.favoriteGame, region, gameType, playersNeeded, gamerType]);
+
+  const filteredEvents = useMemo(
+    () => (eventFilter === "All" ? initialEvents : initialEvents.filter((event) => event.category === eventFilter)),
+    [eventFilter],
+  );
+
+  const stats = useMemo(
+    () => ({
+      posts: posts.length,
+      uniqueGames: new Set(posts.map((p) => p.game)).size,
+      teams: initialTeams.length,
+      events: initialEvents.length,
+    }),
+    [posts],
+  );
+
+  const handleFormChange = (field: keyof typeof form, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleGameChange = (game: string) => {
+    const firstType = (gameTypesByGame[game] || [""])[0] || "";
+    setForm((prev) => ({ ...prev, game, gameType: firstType }));
+  };
+
+  const addPost = () => {
+    if (!form.username.trim() || !form.game || !form.gameType) return;
+    const newPost: TeammatePost = {
+      id: Date.now(),
+      username: form.username.trim(),
+      game: form.game,
+      region: form.region,
+      gameType: form.gameType,
+      playersNeeded: Number(form.playersNeeded),
+      gamerType: form.gamerType,
+      rank: form.rank.trim() || "N/A",
+      notes: form.notes.trim() || "No extra notes.",
+    };
+    setPosts((prev) => [newPost, ...prev]);
+    setForm({
+      username: "",
+      game: "Valorant",
+      region: "EU",
+      gameType: "Competitive",
+      playersNeeded: "1",
+      gamerType: "Balanced",
+      rank: "",
+      notes: "",
+    });
+  };
+
+  const handleProfileChange = <K extends keyof ProfileData>(field: K, value: ProfileData[K]) => {
+    setProfileData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const nextStep = () => setProfileStep((prev) => Math.min(prev + 1, 3));
+  const prevStep = () => setProfileStep((prev) => Math.max(prev - 1, 1));
+
+  const navigate = (page: Page) => {
+    setCurrentPage(page);
+    setIsMobileMenuOpen(false);
+  };
+
+  const applyToTeam = (teamId: number) => {
+    setAppliedTeamIds((prev) => (prev.includes(teamId) ? prev : [...prev, teamId]));
+  };
+
+  const renderHomePage = () => (
+    <>
+      <section className={`${sectionClass} pt-12 md:pt-16`}>
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-[32px] border border-white/10 shadow-2xl shadow-black/30"
+        >
+          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#12051f]/92 via-[#1d0b35]/78 to-[#12051f]/58" />
+          <div className="relative p-6 md:p-10 lg:p-14">
+            <div className="max-w-4xl">
+              <Badge className="mb-4 rounded-full border border-violet-300/30 bg-violet-400/10 px-3 py-1 text-violet-100">
+                Deep purple gaming community platform
+              </Badge>
+              <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight md:text-6xl">
+                Βρες teammate, ομάδες, servers και gaming events
+              </h1>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button onClick={() => navigate("profile")} className="rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-6 py-6 text-base font-semibold text-white hover:opacity-90">
+                  Ξεκίνα Profile <ChevronRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button onClick={() => navigate("servers")} variant="outline" className="rounded-2xl border-white/15 bg-white/10 px-6 py-6 text-base text-white hover:bg-white/20">
+                  Open Servers
+                </Button>
+                <Button onClick={() => navigate("events")} variant="outline" className="rounded-2xl border-white/15 bg-white/10 px-6 py-6 text-base text-white hover:bg-white/20">
+                  Open Events
+                </Button>
+              </div>
+              <div className="mt-8 grid gap-3 sm:grid-cols-4">
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                  <p className="text-3xl font-bold">{stats.posts}+</p>
+                  <p className="mt-1 text-sm text-violet-100/80">active requests</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                  <p className="text-3xl font-bold">{stats.uniqueGames}</p>
+                  <p className="mt-1 text-sm text-violet-100/80">game pages</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                  <p className="text-3xl font-bold">{stats.teams}</p>
+                  <p className="mt-1 text-sm text-violet-100/80">joinable teams</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-sm">
+                  <p className="text-3xl font-bold">{stats.events}</p>
+                  <p className="mt-1 text-sm text-violet-100/80">event pages</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      <section className={`${sectionClass} mt-10 pb-12`}>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            { title: "Games", text: "See all game communities", page: "games" as Page, icon: Trophy },
+            { title: "Servers", text: "Open social & Discord hubs", page: "servers" as Page, icon: Server },
+            { title: "Teams", text: "Apply to user-created groups", page: "teams" as Page, icon: Users },
+            { title: "Events", text: "Charity nights & tournaments", page: "events" as Page, icon: CalendarDays },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Card key={item.title} className="rounded-[28px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+                <CardContent className="p-6">
+                  <div className="mb-4 inline-flex rounded-2xl bg-violet-500/15 p-3 text-violet-200">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-xl font-bold">{item.title}</h3>
+                  <p className="mt-2 text-sm text-violet-100/70">{item.text}</p>
+                  <Button onClick={() => navigate(item.page)} variant="ghost" className="mt-5 px-0 text-violet-200 hover:bg-transparent hover:text-white">
+                    Open page <ChevronRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+    </>
+  );
+
+  const renderGamesPage = () => (
+    <PageShell>
+      <PageHeader title="Games" description="Ξεχωριστή σελίδα με popular multiplayer games και κοινότητες όπου οι χρήστες βρίσκουν groups, teams και teammates." />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {featuredGames.map((game) => (
+          <Card key={game.name} className="rounded-[28px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+            <CardContent className="p-6">
+              <div className="mb-4 inline-flex rounded-2xl bg-violet-500/15 p-3 text-violet-200">
+                <Trophy className="h-5 w-5" />
+              </div>
+              <h3 className="text-2xl font-bold">{game.name}</h3>
+              <p className="mt-2 text-sm text-violet-100/70">{game.label}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {(gameTypesByGame[game.name] || []).slice(0, 3).map((mode) => (
+                  <Badge key={mode} className="rounded-full bg-violet-500/15 text-violet-100">
+                    {mode}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </PageShell>
+  );
+
+  const renderServersPage = () => (
+    <PageShell>
+      <PageHeader title="Servers" description="Ξεχωριστή σελίδα για Discord servers, social media links και community hubs ώστε οι παίκτες να συνδέονται πιο εύκολα μεταξύ τους." />
+      <div className="grid gap-4 xl:grid-cols-2">
+        {socialLinks.map((item) => {
+          const Icon = item.icon;
+          return (
+            <a key={item.name} href={getSafeUrl(item.value)} target="_blank" rel="noreferrer" className="rounded-[28px] border border-white/10 bg-white/[0.04] p-6 text-white transition hover:border-violet-400/40 hover:bg-white/10">
+              <div className="flex items-start gap-4">
+                <div className="rounded-2xl bg-violet-500/15 p-3 text-violet-200">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold">{item.name}</h3>
+                  <p className="mt-2 text-sm text-violet-100/70">{item.description}</p>
+                  <p className="mt-3 text-sm text-fuchsia-300">{item.value}</p>
+                </div>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </PageShell>
+  );
+
+  const renderTeamsPage = () => (
+    <PageShell>
+      <PageHeader title="Teams" description="Ξεχωριστή σελίδα με ομάδες που δημιούργησαν χρήστες για διαφορετικά παιχνίδια. Μπορείς να δεις requirements και να κάνεις αίτηση για να μπεις." />
+      <div className="grid gap-4 xl:grid-cols-2">
+        {initialTeams.map((team) => {
+          const isApplied = appliedTeamIds.includes(team.id);
+          return (
+            <Card key={team.id} className="rounded-[28px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+              <CardContent className="p-6">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <h3 className="text-2xl font-bold">{team.name}</h3>
+                    <p className="mt-2 text-sm text-violet-100/70">{team.description}</p>
+                  </div>
+                  <Badge className="rounded-full bg-fuchsia-500/15 text-fuchsia-200">{team.type}</Badge>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Badge className="rounded-full bg-violet-500/15 text-violet-100">{team.game}</Badge>
+                  <Badge className="rounded-full bg-violet-500/15 text-violet-100">{team.region}</Badge>
+                  <Badge className="rounded-full bg-violet-500/15 text-violet-100">{team.members}</Badge>
+                </div>
+                <div className="mt-4 rounded-2xl border border-white/10 bg-[#160a24] p-4 text-sm text-violet-100/75">
+                  Requirement: {team.requirement}
+                </div>
+                <Button onClick={() => applyToTeam(team.id)} className="mt-5 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:opacity-90">
+                  {isApplied ? "Application Sent" : "Κάνε αίτηση να μπεις"}
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </PageShell>
+  );
+
+  const renderEventsPage = () => (
+    <PageShell>
+      <PageHeader title="Events" description="Ξεχωριστή σελίδα για φιλανθρωπικά events, gaming tournaments, community nights και άλλα special events της πλατφόρμας." />
+      <div className="mb-6 flex flex-wrap gap-2">
+        {eventCategories.map((category) => {
+          const active = eventFilter === category;
+          return (
+            <Button key={category} variant={active ? "default" : "outline"} onClick={() => setEventFilter(category)} className={active ? "rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white" : "rounded-2xl border-white/15 bg-white/5 text-white hover:bg-white/10"}>
+              {category}
+            </Button>
+          );
+        })}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        {filteredEvents.map((event) => (
+          <Card key={event.id} className="rounded-[28px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+            <CardContent className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-2xl font-bold">{event.title}</h3>
+                <Badge className="rounded-full bg-violet-500/15 text-violet-100">{event.category}</Badge>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Badge className="rounded-full bg-white/10 text-violet-100">{event.game}</Badge>
+                <Badge className="rounded-full bg-white/10 text-violet-100">{event.date}</Badge>
+              </div>
+              <p className="mt-4 text-sm text-violet-100/70">{event.description}</p>
+              <Button className="mt-5 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:opacity-90">
+                View Event Details
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </PageShell>
+  );
+
+  const renderSearchPage = () => (
+    <PageShell>
+      <PageHeader title="Search Teammates" description="Ξεχωριστή σελίδα αναζήτησης με φίλτρα region, game, game type, players needed και type of gamer." />
+      <div className="grid gap-6 xl:grid-cols-[1fr_1.8fr_1fr]">
+        <Card className="rounded-[32px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Search className="h-5 w-5" /> Search filters
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm text-violet-100/75">Search</label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-violet-200/50" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Game, player, notes..." className="rounded-2xl border-white/10 bg-[#160a24] pl-10 text-white" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm text-violet-100/75">Region</label>
+              <Select value={region} onValueChange={(value: Region) => setRegion(value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Region" />
+                </SelectTrigger>
+                <SelectContent>
+                  {regions.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm text-violet-100/75">Game</label>
+              <Select value={selectedGame} onValueChange={(value: string) => { setSelectedGame(value); setGameType("All"); }}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Game" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All Games">All Games</SelectItem>
+                  {gameCatalog.map((game) => (
+                    <SelectItem key={game} value={game}>
+                      {game}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm text-violet-100/75">Game Type</label>
+              <Select value={gameType} onValueChange={(value: string) => setGameType(value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Game type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableGameTypes.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm text-violet-100/75">Players Needed</label>
+              <Select value={playersNeeded} onValueChange={(value: PlayerNeed) => setPlayersNeeded(value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Players needed" />
+                </SelectTrigger>
+                <SelectContent>
+                  {playerOptions.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm text-violet-100/75">Type of Gamer</label>
+              <Select value={gamerType} onValueChange={(value: GamerType) => setGamerType(value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Gamer type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gamerTypes.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="rounded-[32px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <Users className="h-5 w-5" /> Active teammate requests
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4">
+                {filteredPosts.map((post) => (
+                  <motion.div key={post.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-[28px] border border-white/10 bg-[#160a24] p-5 shadow-lg">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                      <div>
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                          <h3 className="text-xl font-semibold">{post.username}</h3>
+                          <Badge className="rounded-full bg-violet-500/15 text-violet-100">{post.game}</Badge>
+                          <Badge className="rounded-full bg-white/10 text-slate-200">{post.rank}</Badge>
+                        </div>
+                        <p className="text-sm text-violet-100/70">{post.notes}</p>
+                      </div>
+                      <Button className="rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 font-semibold text-white hover:opacity-90">
+                        Match Now
+                      </Button>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Badge className="rounded-full bg-white/10 text-violet-100">
+                        <Globe className="mr-1 h-3.5 w-3.5" /> {post.region}
+                      </Badge>
+                      <Badge className="rounded-full bg-white/10 text-violet-100">{post.gameType}</Badge>
+                      <Badge className="rounded-full bg-white/10 text-violet-100">
+                        <Users className="mr-1 h-3.5 w-3.5" /> {post.playersNeeded} needed
+                      </Badge>
+                      <Badge className="rounded-full bg-white/10 text-violet-100">
+                        <span className="mr-1 inline-flex">{getGamerTypeIcon(post.gamerType)}</span>
+                        {post.gamerType}
+                      </Badge>
+                    </div>
+                  </motion.div>
+                ))}
+                {filteredPosts.length === 0 && (
+                  <div className="rounded-[28px] border border-dashed border-white/15 bg-[#160a24] p-10 text-center text-violet-100/70">
+                    Δεν βρέθηκαν matches με αυτά τα φίλτρα.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="rounded-[32px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+            <CardHeader>
+              <CardTitle className="text-xl">Suggested Matches</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {recommendedMatches.map((post) => (
+                <div key={post.id} className="rounded-2xl border border-white/10 bg-[#160a24] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{post.username}</p>
+                      <p className="text-sm text-violet-100/65">{post.game}</p>
+                    </div>
+                    <Badge className="rounded-full bg-fuchsia-500/15 text-fuchsia-200">{post.score}% fit</Badge>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-violet-100/70">
+                    <span className="rounded-full bg-white/10 px-2 py-1">{post.region}</span>
+                    <span className="rounded-full bg-white/10 px-2 py-1">{post.gameType}</span>
+                    <span className="rounded-full bg-white/10 px-2 py-1">{post.gamerType}</span>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-[32px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <PlusCircle className="h-5 w-5" /> Δήλωσε ενδιαφέρον
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Input value={form.username} onChange={(e) => handleFormChange("username", e.target.value)} placeholder="Username" className="rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              <Select value={form.game} onValueChange={(value: string) => handleGameChange(value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Game" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gameCatalog.map((game) => (
+                    <SelectItem key={game} value={game}>
+                      {game}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <Select value={form.region} onValueChange={(value: Exclude<Region, "All">) => handleFormChange("region", value)}>
+                  <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                    <SelectValue placeholder="Region" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {nonAllRegions.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={form.playersNeeded} onValueChange={(value: string) => handleFormChange("playersNeeded", value)}>
+                  <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                    <SelectValue placeholder="Players" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["1", "2", "3", "4"].map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Select value={form.gameType} onValueChange={(value: string) => handleFormChange("gameType", value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Game Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {formGameTypes.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <Select value={form.gamerType} onValueChange={(value: Exclude<GamerType, "All">) => handleFormChange("gamerType", value)}>
+                  <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                    <SelectValue placeholder="Gamer type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {nonAllGamerTypes.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input value={form.rank} onChange={(e) => handleFormChange("rank", e.target.value)} placeholder="Rank / Skill" className="rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              </div>
+              <Textarea value={form.notes} onChange={(e) => handleFormChange("notes", e.target.value)} placeholder="Γράψε τι teammate ψάχνεις..." className="min-h-[110px] rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              <Button onClick={addPost} className="w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-6 text-base font-semibold text-white hover:opacity-90">
+                Δημοσίευση ενδιαφέροντος
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </PageShell>
+  );
+
+  const renderProfilePage = () => (
+    <PageShell>
+      <PageHeader title="Create Profile" description="Διαδικασία δημιουργίας profile ώστε ο κάθε χρήστης να δηλώνει ενδιαφέροντα, playstyle, social links και προτιμήσεις παιχνιδιών." />
+      <Card className="rounded-[32px] border-white/10 bg-white/[0.04] text-white backdrop-blur">
+        <CardHeader>
+          <CardTitle className="text-2xl">Profile Wizard</CardTitle>
+          <p className="text-sm text-violet-100/70">Ολοκλήρωσε τα βήματα για να φτιάξεις το gaming profile σου.</p>
+        </CardHeader>
+        <CardContent>
+          <div className="mb-6 flex gap-2">
+            {[1, 2, 3].map((step) => (
+              <div key={step} className={`h-2 flex-1 rounded-full ${profileStep >= step ? "bg-gradient-to-r from-violet-500 to-fuchsia-500" : "bg-white/10"}`} />
+            ))}
+          </div>
+
+          {profileStep === 1 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Input value={profileData.displayName} onChange={(e) => handleProfileChange("displayName", e.target.value)} placeholder="Display name" className="rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              <Input value={profileData.age} onChange={(e) => handleProfileChange("age", e.target.value)} placeholder="Age" className="rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              <Select value={profileData.region} onValueChange={(value: Exclude<Region, "All">) => handleProfileChange("region", value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Region" />
+                </SelectTrigger>
+                <SelectContent>
+                  {nonAllRegions.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={profileData.favoriteGame} onValueChange={(value: string) => { handleProfileChange("favoriteGame", value); handleProfileChange("playStyle", (gameTypesByGame[value] || [""])[0] || ""); }}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Favorite game" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gameCatalog.map((game) => (
+                    <SelectItem key={game} value={game}>
+                      {game}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {profileStep === 2 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Select value={profileData.gamerType} onValueChange={(value: Exclude<GamerType, "All">) => handleProfileChange("gamerType", value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Type of gamer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {nonAllGamerTypes.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={profileData.playStyle} onValueChange={(value: string) => handleProfileChange("playStyle", value)}>
+                <SelectTrigger className="rounded-2xl border-white/10 bg-[#160a24] text-white">
+                  <SelectValue placeholder="Play style" />
+                </SelectTrigger>
+                <SelectContent>
+                  {profileGameTypes.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input value={profileData.interests} onChange={(e) => handleProfileChange("interests", e.target.value)} placeholder="Interests: ranked, casual, events..." className="rounded-2xl border-white/10 bg-[#160a24] text-white md:col-span-2" />
+              <Textarea value={profileData.bio} onChange={(e) => handleProfileChange("bio", e.target.value)} placeholder="Γράψε λίγα λόγια για εσένα και τι ψάχνεις στην κοινότητα" className="min-h-[130px] rounded-2xl border-white/10 bg-[#160a24] text-white md:col-span-2" />
+            </div>
+          )}
+
+          {profileStep === 3 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Input value={profileData.discord} onChange={(e) => handleProfileChange("discord", e.target.value)} placeholder="Discord username / invite link" className="rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              <Input value={profileData.instagram} onChange={(e) => handleProfileChange("instagram", e.target.value)} placeholder="Instagram profile" className="rounded-2xl border-white/10 bg-[#160a24] text-white" />
+              <Card className="rounded-3xl border-white/10 bg-[#160a24] text-white md:col-span-2">
+                <CardContent className="p-5">
+                  <p className="text-sm uppercase tracking-[0.2em] text-violet-200/60">Profile Preview</p>
+                  <h3 className="mt-3 text-2xl font-bold">{profileData.displayName || "Your Gamer Tag"}</h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Badge className="rounded-full bg-violet-500/15 text-violet-100">{profileData.region}</Badge>
+                    <Badge className="rounded-full bg-violet-500/15 text-violet-100">{profileData.favoriteGame}</Badge>
+                    <Badge className="rounded-full bg-violet-500/15 text-violet-100">{profileData.gamerType}</Badge>
+                    <Badge className="rounded-full bg-violet-500/15 text-violet-100">{profileData.playStyle}</Badge>
+                  </div>
+                  <p className="mt-4 text-sm text-violet-100/70">{profileData.bio || "Το bio σου θα εμφανίζεται εδώ."}</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <Button variant="outline" onClick={prevStep} disabled={profileStep === 1} className="rounded-2xl border-white/15 bg-white/5 text-white hover:bg-white/10 disabled:opacity-40">
+              Back
+            </Button>
+            <div className="flex gap-3">
+              {profileStep < 3 ? (
+                <Button onClick={nextStep} className="rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:opacity-90">
+                  Continue
+                </Button>
+              ) : (
+                <Button className="rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:opacity-90">
+                  Save Profile
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </PageShell>
+  );
+
+  const renderCurrentPage = () => {
+    switch (currentPage) {
+      case "games":
+        return renderGamesPage();
+      case "servers":
+        return renderServersPage();
+      case "teams":
+        return renderTeamsPage();
+      case "events":
+        return renderEventsPage();
+      case "search":
+        return renderSearchPage();
+      case "profile":
+        return renderProfilePage();
+      default:
+        return renderHomePage();
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#12051f] text-white">
+      <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(139,92,246,0.22),transparent_35%),radial-gradient(circle_at_80%_20%,rgba(168,85,247,0.18),transparent_25%),linear-gradient(180deg,#12051f_0%,#1d0b35_40%,#090312_100%)]" />
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#14081f]/70 backdrop-blur-xl">
+        <div className={`${sectionClass} flex h-20 items-center justify-between`}>
+          <button onClick={() => navigate("home")} className="flex items-center gap-3 text-left">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-lg shadow-violet-950/60">
+              <Gamepad2 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-lg font-bold tracking-wide">SquadLink</p>
+              <p className="text-xs text-violet-200/70">Find teammates. Build teams. Join communities.</p>
+            </div>
+          </button>
+          <nav className="hidden items-center gap-5 md:flex">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPage === item.page;
+              return (
+                <button key={item.label} onClick={() => navigate(item.page)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-medium transition ${isActive ? "bg-violet-500/15 text-white" : "text-violet-100/80 hover:text-white"}`}>
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="flex items-center gap-3">
+            <Button onClick={() => navigate("profile")} className="hidden rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-5 text-white hover:opacity-90 md:inline-flex">
+              Create Profile
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => setIsMobileMenuOpen((prev) => !prev)} className="rounded-2xl border-white/15 bg-white/5 text-white md:hidden">
+              {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
+        </div>
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="border-t border-white/10 md:hidden">
+              <div className={`${sectionClass} flex flex-col gap-2 py-4`}>
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button key={item.label} onClick={() => navigate(item.page)} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 text-sm text-violet-100/85">
+                      <Icon className="h-4 w-4" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+                <Button onClick={() => navigate("profile")} className="rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:opacity-90">
+                  Create Profile
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+      {renderCurrentPage()}
+      <footer className={`${sectionClass} pb-10`}>
+        <Card className="rounded-[32px] border-white/10 bg-gradient-to-r from-violet-500/10 to-fuchsia-500/10 text-white backdrop-blur">
+          <CardContent className="flex flex-col gap-5 p-8 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm uppercase tracking-[0.2em] text-violet-200/70">Ready to squad up?</p>
+              <h3 className="mt-2 text-3xl font-bold">Explore pages, apply to teams and join events</h3>
+              <p className="mt-2 text-violet-100/70">Όλο το navigation ανοίγει διαφορετικές σελίδες μέσα στο app.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => navigate("teams")} className="rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-6 text-white hover:opacity-90">
+                Open Teams
+              </Button>
+              <Button onClick={() => navigate("events")} variant="outline" className="rounded-2xl border-white/15 bg-white/5 px-6 text-white hover:bg-white/10">
+                <Shield className="mr-2 h-4 w-4" /> Open Events
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </footer>
+    </div>
+  );
+}
